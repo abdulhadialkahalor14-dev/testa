@@ -1,19 +1,28 @@
 <!DOCTYPE html>
-<html>
+<html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>SAHINIA</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAHINIA - Connexion</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-body{font-family:Arial;text-align:center;padding:30px;background:#f5f5f5}
-.box{background:white;max-width:360px;margin:auto;padding:25px;border-radius:20px;box-shadow:0 4px 20px rgba(0,0,0,0.1)}
-button{padding:13px;width:95%;font-size:16px;border:none;border-radius:10px;margin:6px 0;cursor:pointer}
-.google{background:white;border:1px solid #ddd}
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;text-align:center;padding:20px;background:#f0f0f0;margin:0}
+.box{background:white;max-width:380px;margin:20px auto;padding:28px;border-radius:24px;box-shadow:0 10px 30px rgba(0,0,0,0.12)}
+.logo{width:90px;height:90px;background:black;color:white;font-size:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:5px auto 10px}
+h1{margin:5px 0;font-size:32px;letter-spacing:2px}
+p{color:#666;font-size:14px}
+button{padding:14px;width:100%;font-size:16px;font-weight:bold;border:none;border-radius:12px;margin:7px 0;cursor:pointer}
+.google{background:white;border:1px solid #ddd;color:#333}
 .black{background:black;color:white}
-.logo{width:90px;height:90px;background:black;color:white;font-size:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:10px auto}
-input{padding:13px;width:90%;margin:8px 0;font-size:16px;border:1px solid #ddd;border-radius:10px}
+.black:active{transform:scale(0.98)}
+input{padding:14px;width:100%;margin:8px 0;font-size:16px;border:1px solid #ddd;border-radius:12px;outline:none}
+input:focus{border-color:black}
 #codeBox{display:none}
 #resendBtn{display:none;background:#eee;color:black}
+#msg{margin-top:12px;font-weight:bold;min-height:20px}
+hr{margin:18px 0;border:none;border-top:1px solid #eee}
+.small{font-size:12px;color:#999}
 </style>
 </head>
 <body>
@@ -21,20 +30,24 @@ input{padding:13px;width:90%;margin:8px 0;font-size:16px;border:1px solid #ddd;b
 <div class="box">
 <div class="logo">S</div>
 <h1>SAHINIA</h1>
+<p>Bienvenue, connecte-toi pour continuer</p>
 
 <button class="google" onclick="loginGoogle()">🔍 Se connecter avec Google</button>
+
 <hr>
+<p>Ou par code Gmail</p>
 
 <input id="email" type="email" placeholder="ton@gmail.com"><br>
-<button class="black" onclick="envoyerCode()">Envoyer le code</button>
+<button class="black" id="btnEnvoi" onclick="envoyerCode()">Envoyer le code</button>
 
 <div id="codeBox">
-<input id="codeInput" placeholder="Mets le code à 6 chiffres"><br>
-<button class="black" onclick="verifierCode()">Vérifier</button>
-<button id="resendBtn" onclick="envoyerCode()">Renvoyer</button>
+<input id="codeInput" inputmode="numeric" placeholder="Mets le code à 6 chiffres"><br>
+<button class="black" onclick="verifierCode()">Vérifier le code</button>
+<button id="resendBtn" onclick="envoyerCode()">Renvoyer un nouveau code</button>
 </div>
 
 <p id="msg"></p>
+<p class="small">Le code est envoyé par Crepes sur ton Gmail</p>
 </div>
 
 <script>
@@ -42,7 +55,7 @@ const SUPABASE_URL = "https://mbojzpbzcdffmazcejsuv.supabase.co";
 const SUPABASE_KEY = "sb_publishable_prAZ_bHsbXGxR8rSbfALnw_OsRl6lnx";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-// --- BREVO ---
+// --- BREVO - TU METS TA CLE ICI ---
 const BREVO_API_KEY = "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";
 const BREVO_FROM_EMAIL = "ton@gmail.com"; // ton Gmail vérifié dans Brevo
 
@@ -54,36 +67,44 @@ async function loginGoogle(){
 }
 
 async function envoyerCode(){
-  const email = document.getElementById('email').value;
-  if(!email.includes('@')){ document.getElementById('msg').innerText = "Mets un bon Gmail"; return; }
-  
+  const email = document.getElementById('email').value.trim();
+  if(!email.includes('@')){
+    document.getElementById('msg').innerText = "Mets un bon Gmail d'abord";
+    return;
+  }
   vraiCode = Math.floor(100000 + Math.random() * 900000).toString();
   essaisFaux = 0;
   document.getElementById('resendBtn').style.display = "none";
-  document.getElementById('msg').innerText = "J'envoie le code...";
+  document.getElementById('btnEnvoi').innerText = "J'envoie...";
+  document.getElementById('msg').innerText = "Crepes t'envoie ton code...";
 
-  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
-    method: "POST",
-    headers: { "api-key": BREVO_API_KEY, "Content-Type": "application/json", "Accept": "application/json" },
-    body: JSON.stringify({
-      sender: { name: "Sahinia", email: BREVO_FROM_EMAIL },
-      to: [{ email: email }],
-      subject: "Ton code Sahinia - " + vraiCode,
-      htmlContent: "<h1>SAHINIA</h1><p>Salut ! Voici ton code :</p><h1 style='font-size:40px;letter-spacing:5px'>" + vraiCode + "</h1><p>Mets-le dans l'application pour te connecter. Si ce n'est pas toi, ignore ce mail.</p>"
-    })
-  });
-
-  if(response.ok){
-    document.getElementById('codeBox').style.display = "block";
-    document.getElementById('msg').innerText = "Code envoyé sur ton Gmail, mets-le ici 👇";
-  } else {
-    document.getElementById('msg').innerText = "Erreur Brevo, vérifie ta clé API et ton Gmail expéditeur dans Brevo > Expéditeurs";
+  try{
+    const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: { "api-key": BREVO_API_KEY, "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({
+        sender: { name: "Crepes", email: BREVO_FROM_EMAIL },
+        to: [{ email: email }],
+        subject: "Ton code SAHINIA : " + vraiCode,
+        htmlContent: "<div style='font-family:Arial;text-align:center;padding:20px'><div style='width:70px;height:70px;background:black;color:white;font-size:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:auto'>S</div><h1>SAHINIA</h1><p>Salut ! C'est Crepes, voici ton code :</p><h1 style='font-size:45px;letter-spacing:6px'>" + vraiCode + "</h1><p>Mets-le dans l'application pour te connecter.</p><p style='color:#999;font-size:12px'>Si ce n'est pas toi, ignore ce mail.</p></div>"
+      })
+    });
+    document.getElementById('btnEnvoi').innerText = "Envoyer le code";
+    if(res.ok){
+      document.getElementById('codeBox').style.display = "block";
+      document.getElementById('msg').innerText = "Code envoyé par Crepes sur ton Gmail, mets-le ici 👇";
+    } else {
+      document.getElementById('msg').innerText = "Erreur : vérifie ta clé Brevo et ton Gmail expéditeur dans Brevo > Expéditeurs";
+    }
+  } catch(e){
+    document.getElementById('btnEnvoi').innerText = "Envoyer le code";
+    document.getElementById('msg').innerText = "Erreur de connexion, réessaie";
   }
 }
 
 function verifierCode(){
   const codeTape = document.getElementById('codeInput').value.trim();
-  if(codeTape === vraiCode){
+  if(codeTape === vraiCode && vraiCode !== ""){
     document.getElementById('msg').innerText = "T'es connecté ✅ Bienvenue sur SAHINIA ! 🎉";
     document.getElementById('codeBox').style.display = "none";
   } else {
