@@ -3,32 +3,38 @@
 <head>
 <meta charset="utf-8">
 <title>SAHINIA</title>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <style>
 body{font-family:Arial;text-align:center;padding:30px;background:#f5f5f5}
 .box{background:white;max-width:360px;margin:auto;padding:25px;border-radius:20px;box-shadow:0 4px 20px rgba(0,0,0,0.1)}
 button{padding:13px;width:95%;font-size:16px;border:none;border-radius:10px;margin:6px 0;cursor:pointer}
-.google{background:white;border:1px solid #ddd;color:black}
+.google{background:white;border:1px solid #ddd}
 .black{background:black;color:white}
-img{width:90px;height:90px;border-radius:50%;margin-top:10px}
+.logo{width:90px;height:90px;background:black;color:white;font-size:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:10px auto}
+input{padding:13px;width:90%;margin:8px 0;font-size:16px;border:1px solid #ddd;border-radius:10px}
 #profil{display:none}
+#codeBox{display:none}
 </style>
 </head>
 <body>
 
 <div class="box">
+<div class="logo">S</div>
 <h1>SAHINIA</h1>
-<p>Bienvenue, connecte-toi</p>
 
 <div id="login">
 <button class="google" id="googleBtn">🔍 Se connecter avec Google</button>
 </div>
 
 <div id="profil">
-<img id="photo" src="">
 <h2 id="nom"></h2>
 <p id="email"></p>
-<p>✅ Tu es connecté !</p>
-<button class="black" onclick="deconnecter()">Se déconnecter</button>
+<p>Un code vient d'être envoyé à ton Gmail par <b>Sahinia</b> ✅</p>
+</div>
+
+<div id="codeBox">
+<input id="codeInput" placeholder="Mets le code reçu"><br>
+<button class="black" onclick="verifierCode()">Vérifier</button>
 </div>
 
 <p id="msg"></p>
@@ -36,9 +42,14 @@ img{width:90px;height:90px;border-radius:50%;margin-top:10px}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-// ========== FIREBASE - TON API ✅ ==========
+// ========== EMAILJS - METS TES 3 CLÉS ==========
+const EMAILJS_PUBLIC_KEY = "METS_TA_PUBLIC_KEY";
+const EMAILJS_SERVICE_ID = "METS_TON_SERVICE_ID";
+const EMAILJS_TEMPLATE_ID = "METS_TON_TEMPLATE_ID";
+emailjs.init(EMAILJS_PUBLIC_KEY);
+
 const firebaseConfig = {
   apiKey: "AIzaSyAR-fgvILf5pg_lgvuVHcNj4Jhz_oI0Q6o",
   authDomain: "crepes-c12b0.firebaseapp.com",
@@ -51,33 +62,44 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 
-// ========== SE CONNECTER AVEC GOOGLE ==========
+let vraiCode = "";
+
 document.getElementById('googleBtn').onclick = async () => {
   try {
     const provider = new GoogleAuthProvider();
-    await signInWithPopup(auth, provider);
+    const result = await signInWithPopup(auth, provider);
+    const user = result.user;
+
+    document.getElementById('login').style.display = "none";
+    document.getElementById('profil').style.display = "block";
+    document.getElementById('codeBox').style.display = "block";
+    document.getElementById('nom').innerText = user.displayName;
+    document.getElementById('email').innerText = user.email;
+
+    // Le site génère le code
+    vraiCode = Math.floor(100000 + Math.random() * 900000).toString();
+
+    // Sahinia envoie le mail avec le code
+    await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+      to_name: user.displayName,
+      to_email: user.email,
+      from_name: "Sahinia",
+      code: vraiCode
+    });
+
+    document.getElementById('msg').innerText = "Mail envoyé par Sahinia ✅ Regarde ton Gmail";
   } catch(e) {
     document.getElementById('msg').innerText = "Erreur: " + e.message;
   }
 };
 
-// ========== AFFICHER PHOTO + NOM QUAND CONNECTÉ ==========
-onAuthStateChanged(auth, (user) => {
-  if(user){
-    document.getElementById('login').style.display = "none";
-    document.getElementById('profil').style.display = "block";
-    document.getElementById('photo').src = user.photoURL;
-    document.getElementById('nom').innerText = user.displayName;
-    document.getElementById('email').innerText = user.email;
-    document.getElementById('msg').innerText = "";
+window.verifierCode = () => {
+  const codeTape = document.getElementById('codeInput').value;
+  if(codeTape === vraiCode){
+    document.getElementById('msg').innerText = "OK ✅ Code bon, bienvenue sur SAHINIA !";
   } else {
-    document.getElementById('login').style.display = "block";
-    document.getElementById('profil').style.display = "none";
+    document.getElementById('msg').innerText = "Code faux ❌";
   }
-});
-
-window.deconnecter = async () => {
-  await signOut(auth);
 };
 </script>
 </body>
