@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>SAHINIA</title>
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 body{font-family:Arial;text-align:center;padding:30px;background:#f5f5f5}
 .box{background:white;max-width:360px;margin:auto;padding:25px;border-radius:20px;box-shadow:0 4px 20px rgba(0,0,0,0.1)}
@@ -12,10 +12,8 @@ button{padding:13px;width:95%;font-size:16px;border:none;border-radius:10px;marg
 .black{background:black;color:white}
 .logo{width:90px;height:90px;background:black;color:white;font-size:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:10px auto}
 input{padding:13px;width:90%;margin:8px 0;font-size:16px;border:1px solid #ddd;border-radius:10px}
-#profil{display:none}
 #codeBox{display:none}
 #resendBtn{display:none;background:#eee;color:black}
-#msg{font-weight:bold}
 </style>
 </head>
 <body>
@@ -24,99 +22,66 @@ input{padding:13px;width:90%;margin:8px 0;font-size:16px;border:1px solid #ddd;b
 <div class="logo">S</div>
 <h1>SAHINIA</h1>
 
-<div id="login">
-<button class="google" id="googleBtn">🔍 Se connecter avec Google</button>
-</div>
+<button class="google" onclick="loginGoogle()">🔍 Se connecter avec Google</button>
+<hr>
 
-<div id="profil">
-<h2 id="nom"></h2>
-<p id="email"></p>
-</div>
+<input id="email" type="email" placeholder="ton@gmail.com"><br>
+<button class="black" onclick="envoyerCode()">Envoyer le code</button>
 
 <div id="codeBox">
-<input id="codeInput" placeholder="Mets le code à 10 chiffres"><br>
+<input id="codeInput" placeholder="Mets le code à 6 chiffres"><br>
 <button class="black" onclick="verifierCode()">Vérifier</button>
-<button id="resendBtn" onclick="renvoyerCode()">Renvoyer</button>
+<button id="resendBtn" onclick="envoyerCode()">Renvoyer</button>
 </div>
 
 <p id="msg"></p>
 </div>
 
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+<script>
+const SUPABASE_URL = "https://mbojzpbzcdffmazcejsuv.supabase.co";
+const SUPABASE_KEY = "sb_publishable_prAZ_bHsbXGxR8rSbfALnw_OsRl6lnx";
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-// ========== EMAILJS ==========
-const EMAILJS_PUBLIC_KEY = "METS_TA_PUBLIC_KEY";
-const EMAILJS_SERVICE_ID = "METS_TON_SERVICE_ID";
-const EMAILJS_TEMPLATE_ID = "METS_TON_TEMPLATE_ID";
-emailjs.init(EMAILJS_PUBLIC_KEY);
-
-const firebaseConfig = {
-  apiKey: "AIzaSyAR-fgvILf5pg_lgvuVHcNj4Jhz_oI0Q6o",
-  authDomain: "crepes-c12b0.firebaseapp.com",
-  projectId: "crepes-c12b0",
-  storageBucket: "crepes-c12b0.firebasestorage.app",
-  messagingSenderId: "57266462780",
-  appId: "1:57266462780:web:14c3890fe9dd21ccda2339",
-  measurementId: "G-Y5WLLF6KJ8"
-};
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
+// --- BREVO ---
+const BREVO_API_KEY = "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";
+const BREVO_FROM_EMAIL = "ton@gmail.com"; // ton Gmail vérifié dans Brevo
 
 let vraiCode = "";
 let essaisFaux = 0;
-let userActuel = null;
 
-// Génère un code à 10 chiffres, jamais 2 fois le même
-function genererCodeUnique() {
-  let codesUtilises = JSON.parse(localStorage.getItem('codes_sahinia') || "[]");
-  let code = "";
-  do {
-    code = "";
-    for(let i=0;i<10;i++){ code += Math.floor(Math.random()*10).toString(); }
-    if(code[0]==="0") code = "1" + code.slice(1); // pas commencer par 0
-  } while(codesUtilises.includes(code));
-  codesUtilises.push(code);
-  localStorage.setItem('codes_sahinia', JSON.stringify(codesUtilises));
-  return code;
+async function loginGoogle(){
+  await supabaseClient.auth.signInWithOAuth({ provider: 'google' });
 }
 
-async function envoyerCode() {
-  vraiCode = genererCodeUnique();
+async function envoyerCode(){
+  const email = document.getElementById('email').value;
+  if(!email.includes('@')){ document.getElementById('msg').innerText = "Mets un bon Gmail"; return; }
+  
+  vraiCode = Math.floor(100000 + Math.random() * 900000).toString();
   essaisFaux = 0;
   document.getElementById('resendBtn').style.display = "none";
-  document.getElementById('msg').innerText = "Tu es connecté ✅ Sahinia t'envoie un code... Regarde ton Gmail 📩";
-  try {
-    await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
-      to_name: userActuel.displayName,
-      to_email: userActuel.email,
-      from_name: "Sahinia",
-      code: vraiCode
-    });
-    document.getElementById('msg').innerText = "Sahinia t'a envoyé un code à 10 chiffres sur ton Gmail, mets-le ici 👇";
-  } catch(e) {
-    document.getElementById('msg').innerText = "Erreur envoi mail: " + e.text;
+  document.getElementById('msg').innerText = "J'envoie le code...";
+
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: { "api-key": BREVO_API_KEY, "Content-Type": "application/json", "Accept": "application/json" },
+    body: JSON.stringify({
+      sender: { name: "Sahinia", email: BREVO_FROM_EMAIL },
+      to: [{ email: email }],
+      subject: "Ton code Sahinia - " + vraiCode,
+      htmlContent: "<h1>SAHINIA</h1><p>Salut ! Voici ton code :</p><h1 style='font-size:40px;letter-spacing:5px'>" + vraiCode + "</h1><p>Mets-le dans l'application pour te connecter. Si ce n'est pas toi, ignore ce mail.</p>"
+    })
+  });
+
+  if(response.ok){
+    document.getElementById('codeBox').style.display = "block";
+    document.getElementById('msg').innerText = "Code envoyé sur ton Gmail, mets-le ici 👇";
+  } else {
+    document.getElementById('msg').innerText = "Erreur Brevo, vérifie ta clé API et ton Gmail expéditeur dans Brevo > Expéditeurs";
   }
 }
 
-document.getElementById('googleBtn').onclick = async () => {
-  try {
-    const provider = new GoogleAuthProvider();
-    const result = await signInWithPopup(auth, provider);
-    userActuel = result.user;
-    document.getElementById('login').style.display = "none";
-    document.getElementById('profil').style.display = "block";
-    document.getElementById('codeBox').style.display = "block";
-    document.getElementById('nom').innerText = userActuel.displayName;
-    document.getElementById('email').innerText = userActuel.email;
-    envoyerCode();
-  } catch(e) {
-    document.getElementById('msg').innerText = "Erreur: " + e.message;
-  }
-};
-
-window.verifierCode = () => {
+function verifierCode(){
   const codeTape = document.getElementById('codeInput').value.trim();
   if(codeTape === vraiCode){
     document.getElementById('msg').innerText = "T'es connecté ✅ Bienvenue sur SAHINIA ! 🎉";
@@ -130,12 +95,7 @@ window.verifierCode = () => {
       document.getElementById('msg').innerText = "Vérifie le code ❌ C'est faux, réessaie. Essai " + essaisFaux + "/3";
     }
   }
-};
-
-window.renvoyerCode = () => {
-  document.getElementById('codeInput').value = "";
-  envoyerCode();
-};
+}
 </script>
 </body>
 </html>
