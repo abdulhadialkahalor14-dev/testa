@@ -14,6 +14,7 @@ button{padding:13px;width:95%;font-size:16px;border:none;border-radius:10px;marg
 input{padding:13px;width:90%;margin:8px 0;font-size:16px;border:1px solid #ddd;border-radius:10px}
 #profil{display:none}
 #codeBox{display:none}
+#resendBtn{display:none;background:#eee;color:black}
 #msg{font-weight:bold}
 </style>
 </head>
@@ -33,9 +34,9 @@ input{padding:13px;width:90%;margin:8px 0;font-size:16px;border:1px solid #ddd;b
 </div>
 
 <div id="codeBox">
-<input id="codeInput" placeholder="Mets le code reçu"><br>
+<input id="codeInput" placeholder="Mets le code à 10 chiffres"><br>
 <button class="black" onclick="verifierCode()">Vérifier</button>
-<button onclick="renvoyerCode()">Renvoyer le code</button>
+<button id="resendBtn" onclick="renvoyerCode()">Renvoyer</button>
 </div>
 
 <p id="msg"></p>
@@ -67,10 +68,25 @@ let vraiCode = "";
 let essaisFaux = 0;
 let userActuel = null;
 
+// Génère un code à 10 chiffres, jamais 2 fois le même
+function genererCodeUnique() {
+  let codesUtilises = JSON.parse(localStorage.getItem('codes_sahinia') || "[]");
+  let code = "";
+  do {
+    code = "";
+    for(let i=0;i<10;i++){ code += Math.floor(Math.random()*10).toString(); }
+    if(code[0]==="0") code = "1" + code.slice(1); // pas commencer par 0
+  } while(codesUtilises.includes(code));
+  codesUtilises.push(code);
+  localStorage.setItem('codes_sahinia', JSON.stringify(codesUtilises));
+  return code;
+}
+
 async function envoyerCode() {
-  vraiCode = Math.floor(100000 + Math.random() * 900000).toString();
+  vraiCode = genererCodeUnique();
   essaisFaux = 0;
-  document.getElementById('msg').innerText = "Tu es connecté ✅ Je t'envoie un code... Regarde ton Gmail 📩";
+  document.getElementById('resendBtn').style.display = "none";
+  document.getElementById('msg').innerText = "Tu es connecté ✅ Sahinia t'envoie un code... Regarde ton Gmail 📩";
   try {
     await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
       to_name: userActuel.displayName,
@@ -78,7 +94,7 @@ async function envoyerCode() {
       from_name: "Sahinia",
       code: vraiCode
     });
-    document.getElementById('msg').innerText = "Tu es connecté ✅ Je t'ai envoyé un code sur ton Gmail, mets-le ici 👇";
+    document.getElementById('msg').innerText = "Sahinia t'a envoyé un code à 10 chiffres sur ton Gmail, mets-le ici 👇";
   } catch(e) {
     document.getElementById('msg').innerText = "Erreur envoi mail: " + e.text;
   }
@@ -101,23 +117,23 @@ document.getElementById('googleBtn').onclick = async () => {
 };
 
 window.verifierCode = () => {
-  const codeTape = document.getElementById('codeInput').value;
+  const codeTape = document.getElementById('codeInput').value.trim();
   if(codeTape === vraiCode){
-    document.getElementById('msg').innerText = "OK ✅ Code bon, bienvenue sur SAHINIA ! 🎉";
+    document.getElementById('msg').innerText = "T'es connecté ✅ Bienvenue sur SAHINIA ! 🎉";
     document.getElementById('codeBox').style.display = "none";
   } else {
     essaisFaux++;
     if(essaisFaux >= 3){
-      document.getElementById('msg').innerText = "Tu t'es trompé 3 fois ❌ Je te renvoie un nouveau code...";
-      document.getElementById('codeInput').value = "";
-      envoyerCode();
+      document.getElementById('msg').innerText = "Clique sur Renvoyer 👇 Je t'envoie un nouveau code";
+      document.getElementById('resendBtn').style.display = "block";
     } else {
-      document.getElementById('msg').innerText = "Vérifie bien ❌ C'est faux, réessaie. Essai " + essaisFaux + "/3";
+      document.getElementById('msg').innerText = "Vérifie le code ❌ C'est faux, réessaie. Essai " + essaisFaux + "/3";
     }
   }
 };
 
 window.renvoyerCode = () => {
+  document.getElementById('codeInput').value = "";
   envoyerCode();
 };
 </script>
