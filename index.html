@@ -14,6 +14,7 @@ button{padding:13px;width:95%;font-size:16px;border:none;border-radius:10px;marg
 input{padding:13px;width:90%;margin:8px 0;font-size:16px;border:1px solid #ddd;border-radius:10px}
 #profil{display:none}
 #codeBox{display:none}
+#msg{font-weight:bold}
 </style>
 </head>
 <body>
@@ -29,12 +30,12 @@ input{padding:13px;width:90%;margin:8px 0;font-size:16px;border:1px solid #ddd;b
 <div id="profil">
 <h2 id="nom"></h2>
 <p id="email"></p>
-<p>Un code vient d'être envoyé à ton Gmail par <b>Sahinia</b> ✅</p>
 </div>
 
 <div id="codeBox">
 <input id="codeInput" placeholder="Mets le code reçu"><br>
 <button class="black" onclick="verifierCode()">Vérifier</button>
+<button onclick="renvoyerCode()">Renvoyer le code</button>
 </div>
 
 <p id="msg"></p>
@@ -44,7 +45,7 @@ input{padding:13px;width:90%;margin:8px 0;font-size:16px;border:1px solid #ddd;b
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-// ========== EMAILJS - METS TES 3 CLÉS ==========
+// ========== EMAILJS ==========
 const EMAILJS_PUBLIC_KEY = "METS_TA_PUBLIC_KEY";
 const EMAILJS_SERVICE_ID = "METS_TON_SERVICE_ID";
 const EMAILJS_TEMPLATE_ID = "METS_TON_TEMPLATE_ID";
@@ -63,31 +64,37 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 
 let vraiCode = "";
+let essaisFaux = 0;
+let userActuel = null;
+
+async function envoyerCode() {
+  vraiCode = Math.floor(100000 + Math.random() * 900000).toString();
+  essaisFaux = 0;
+  document.getElementById('msg').innerText = "Tu es connecté ✅ Je t'envoie un code... Regarde ton Gmail 📩";
+  try {
+    await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+      to_name: userActuel.displayName,
+      to_email: userActuel.email,
+      from_name: "Sahinia",
+      code: vraiCode
+    });
+    document.getElementById('msg').innerText = "Tu es connecté ✅ Je t'ai envoyé un code sur ton Gmail, mets-le ici 👇";
+  } catch(e) {
+    document.getElementById('msg').innerText = "Erreur envoi mail: " + e.text;
+  }
+}
 
 document.getElementById('googleBtn').onclick = async () => {
   try {
     const provider = new GoogleAuthProvider();
     const result = await signInWithPopup(auth, provider);
-    const user = result.user;
-
+    userActuel = result.user;
     document.getElementById('login').style.display = "none";
     document.getElementById('profil').style.display = "block";
     document.getElementById('codeBox').style.display = "block";
-    document.getElementById('nom').innerText = user.displayName;
-    document.getElementById('email').innerText = user.email;
-
-    // Le site génère le code
-    vraiCode = Math.floor(100000 + Math.random() * 900000).toString();
-
-    // Sahinia envoie le mail avec le code
-    await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
-      to_name: user.displayName,
-      to_email: user.email,
-      from_name: "Sahinia",
-      code: vraiCode
-    });
-
-    document.getElementById('msg').innerText = "Mail envoyé par Sahinia ✅ Regarde ton Gmail";
+    document.getElementById('nom').innerText = userActuel.displayName;
+    document.getElementById('email').innerText = userActuel.email;
+    envoyerCode();
   } catch(e) {
     document.getElementById('msg').innerText = "Erreur: " + e.message;
   }
@@ -96,10 +103,22 @@ document.getElementById('googleBtn').onclick = async () => {
 window.verifierCode = () => {
   const codeTape = document.getElementById('codeInput').value;
   if(codeTape === vraiCode){
-    document.getElementById('msg').innerText = "OK ✅ Code bon, bienvenue sur SAHINIA !";
+    document.getElementById('msg').innerText = "OK ✅ Code bon, bienvenue sur SAHINIA ! 🎉";
+    document.getElementById('codeBox').style.display = "none";
   } else {
-    document.getElementById('msg').innerText = "Code faux ❌";
+    essaisFaux++;
+    if(essaisFaux >= 3){
+      document.getElementById('msg').innerText = "Tu t'es trompé 3 fois ❌ Je te renvoie un nouveau code...";
+      document.getElementById('codeInput').value = "";
+      envoyerCode();
+    } else {
+      document.getElementById('msg').innerText = "Vérifie bien ❌ C'est faux, réessaie. Essai " + essaisFaux + "/3";
+    }
   }
+};
+
+window.renvoyerCode = () => {
+  envoyerCode();
 };
 </script>
 </body>
